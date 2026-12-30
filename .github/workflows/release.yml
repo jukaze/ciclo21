@@ -139,6 +139,117 @@ jobs:
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
+      - name: Generate release notes
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess
+
+          version = os.environ["VERSION_NAME"]
+          tag = os.environ["TAG"]
+
+          def extract_from_changelog(ver):
+              if not os.path.exists("CHANGELOG.md"):
+                  return None
+              with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+                  text = f.read()
+              pattern = re.compile(rf"^##\s+v?{re.escape(ver)}\b[^\n]*\n(.*?)(?=^##\s+|\Z)", re.M | re.S)
+              m = pattern.search(text)
+              if not m:
+                  return None
+              body = m.group(1).strip()
+              return body if body else None
+
+          def git_out(args):
+              return subprocess.check_output(["git"] + args, text=True, stderr=subprocess.DEVNULL).strip()
+
+          notes = extract_from_changelog(version)
+          if not notes:
+              try:
+                  tags = [
+                      t for t in git_out(["tag", "-l", "v[0-9]*.[0-9]*.[0-9]*", "--sort=-v:refname"]).splitlines()
+                      if re.match(r"^v\d+\.\d+\.\d+$", t) and t != tag
+                  ]
+              except Exception:
+                  tags = []
+              rev_range = f"{tags[0]}..HEAD" if tags else "HEAD"
+              try:
+                  raw = git_out(["log", rev_range, "--no-merges", "--format=%x1e%s%x1f%b"])
+              except Exception:
+                  raw = ""
+
+              changes_scoped = {}
+              changes_flat = []
+              bugs_scoped = {}
+              bugs_flat = []
+
+              bug_re = re.compile(r"^(?:\[?(?:fix|bug|minor)\]?(?:\(([^)]+)\))?[:\s]|corrig|ajuste\s+de\s+bug)", re.I)
+
+              for rec in raw.split("\x1e"):
+                  rec = rec.strip()
+                  if not rec:
+                      continue
+                  parts = rec.split("\x1f", 1)
+                  subject = parts[0].strip()
+                  body = parts[1] if len(parts) > 1 else ""
+                  if not subject:
+                      continue
+
+                  sub_items = []
+                  for line in body.splitlines():
+                      s = line.strip()
+                      if re.match(r"^[-*•]\s+", s):
+                          sub_items.append(re.sub(r"^[-*•]\s+", "", s))
+
+                  is_bug = bool(bug_re.search(subject) or re.search(r"\b(bug|corrig\w*|erro)\b", subject, re.I))
+
+                  m_conv = re.match(r"^(?:feat|fix|chore|refactor|docs|style|perf|ci|build|major|regular|minor)(?:\(([^)]+)\))?!?\s*:\s*(.+)$", subject, re.I)
+                  scope = None
+                  clean_subj = subject
+                  if m_conv:
+                      scope = m_conv.group(1)
+                      clean_subj = m_conv.group(2).strip()
+                  else:
+                      m_bracket = re.match(r"^\[([^\]]+)\]\s*(.+)$", subject)
+                      if m_bracket and m_bracket.group(1).lower() not in ("major", "regular", "minor"):
+                          scope = m_bracket.group(1).strip()
+                          clean_subj = m_bracket.group(2).strip()
+
+                  target_scoped = bugs_scoped if is_bug else changes_scoped
+                  target_flat = bugs_flat if is_bug else changes_flat
+
+                  if scope:
+                      key = scope.capitalize()
+                      target_scoped.setdefault(key, []).append((clean_subj, sub_items))
+                  else:
+                      target_flat.append((clean_subj, sub_items))
+
+              def format_section(scoped, flat, empty_msg):
+                  lines = []
+                  for scope, entries in scoped.items():
+                      lines.append(f"- **{scope}**")
+                      for subj, subs in entries:
+                          lines.append(f"  - {subj}")
+                          for sub in subs:
+                              lines.append(f"    - {sub}")
+                  for subj, subs in flat:
+                      lines.append(f"- {subj}")
+                      for sub in subs:
+                          lines.append(f"  - {sub}")
+                  if not lines:
+                      lines.append(f"- {empty_msg}")
+                  return "\n".join(lines)
+
+              changes_md = format_section(changes_scoped, changes_flat, "Atualizações de manutenção e empacotamento.")
+              bugs_md = format_section(bugs_scoped, bugs_flat, "Nenhum bug corrigido registrado nesta versão.")
+              notes = f"### Mudanças\n{changes_md}\n\n### Bugs corrigidos\n{bugs_md}"
+
+          with open("RELEASE_NOTES.md", "w", encoding="utf-8") as f:
+              f.write(notes.strip() + "\n")
+          PY
+
       - name: Build release APK
         env:
           APP_DIR: ${{ steps.locate.outputs.dir }}
@@ -154,8 +265,9 @@ jobs:
           tag_name: ${{ steps.meta.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: Ciclo21 ${{ steps.meta.outputs.tag }}
+          body_path: RELEASE_NOTES.md
           make_latest: "true"
-          generate_release_notes: true
+          generate_release_notes: false
           files: Ciclo21-*.apk
 
   deploy-pages:
