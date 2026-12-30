@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ciclo21</title>
+    <meta name="description" content="App de acompanhamento de uso do Ciclo 21" />
+    <meta property="og:title" content="Ciclo21" />
+    <meta property="og:description" content="App de acompanhamento de uso do Ciclo 21" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg: #19181A;
+        --surface: #221F22;
+        --elevated: #2D2A2E;
+        --border: #3D3A3E;
+        --border-hover: #5B595C;
+        --text: #FCFCFA;
+        --muted: #939293;
+        --green: #A9DC76;
+        --pink: #FF6188;
+        --cyan: #78DCE8;
+        --orange: #FC9867;
+        --purple: #AB9DF2;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+        background-color: var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 448px;
+      }
+
+      .card {
+        border-radius: 24px;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .logo-box {
+        width: 44px;
+        height: 44px;
+        border-radius: 16px;
+        background-color: var(--elevated);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .logo-ring {
+        width: 20px;
+        height: 20px;
+        border-radius: 9999px;
+        border: 2px solid var(--pink);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .logo-pill {
+        width: 10px;
+        height: 6px;
+        border-radius: 9999px;
+        background-color: var(--green);
+      }
+
+      .header-text h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.25;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .header-text p {
+        margin: 2px 0 0;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+
+      .btn-primary {
+        width: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: 16px;
+        background-color: var(--green);
+        color: var(--bg);
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        padding: 14px 20px;
+        transition: transform 0.12s ease, filter 0.12s ease;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.06);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.97);
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .feature {
+        border-radius: 16px;
+        background-color: var(--elevated);
+        border: 1px solid var(--border);
+        padding: 12px;
+        text-align: center;
+      }
+
+      .feature svg {
+        display: block;
+        margin: 0 auto 4px;
+      }
+
+      .feature-label {
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .repo-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        border-radius: 16px;
+        background-color: var(--elevated);
+        border: 1px solid var(--border);
+        padding: 12px 16px;
+        color: inherit;
+        text-decoration: none;
+        transition: border-color 0.15s ease, transform 0.12s ease;
+      }
+
+      .repo-link:hover {
+        border-color: var(--border-hover);
+      }
+
+      .repo-link:active {
+        transform: scale(0.985);
+      }
+
+      .repo-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .repo-title {
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .repo-sub {
+        font-size: 11px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .footer-hint {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-radius: 16px;
+        background-color: var(--bg);
+        border: 1px solid var(--border);
+        padding: 10px 16px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .footer-hint code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        color: var(--text);
+      }
+
+      .icon {
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="page">
+        <main class="container">
+          <div class="card">
+            <div class="header">
+              <div class="logo-box" aria-hidden="true">
+                <div class="logo-ring">
+                  <div class="logo-pill"></div>
+                </div>
+              </div>
+              <div class="header-text">
+                <h1>Ciclo21</h1>
+                <p>App de acompanhamento de uso do Ciclo 21</p>
+              </div>
+            </div>
+
+            <a
+              id="download-release"
+              href="https://github.com/jukaze/ciclo21/releases/latest"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn-primary"
+            >
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span id="download-label">Baixar ZIP da última release</span>
+            </a>
+
+            <div class="features">
+              <div class="feature">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A9DC76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M12 7v5l4 2" />
+                </svg>
+                <div class="feature-label">Histórico</div>
+              </div>
+              <div class="feature">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#78DCE8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                </svg>
+                <div class="feature-label">Aviso 3h</div>
+              </div>
+              <div class="feature">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FC9867" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                <div class="feature-label">Editável</div>
+              </div>
+            </div>
+
+            <a
+              href="https://github.com/jukaze/ciclo21"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="repo-link"
+            >
+              <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#AB9DF2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+                <path d="M9 18c-4.51 2-5-2-7-2" />
+              </svg>
+              <div class="repo-info">
+                <div class="repo-title">github.com/jukaze/ciclo21</div>
+                <div class="repo-sub">Repositório oficial com código-fonte e releases</div>
+              </div>
+              <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#939293" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 3h6v6" />
+                <path d="M10 14 21 3" />
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              </svg>
+            </a>
+
+            <div class="footer-hint">
+              <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A9DC76" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <code>make</code>
+              <span>compila o APK direto na raiz</span>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var btn = document.getElementById('download-release');
+        var label = document.getElementById('download-label');
+        if (!btn || !label || !window.fetch) return;
+
+        fetch('https://api.github.com/repos/jukaze/ciclo21/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' }
+        })
+          .then(function (res) {
+            if (!res.ok) return null;
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data) return;
+            var tag = typeof data.tag_name === 'string' ? data.tag_name.trim() : '';
+            var zipUrl = typeof data.zipball_url === 'string' ? data.zipball_url.trim() : '';
+            if (Array.isArray(data.assets)) {
+              for (var i = 0; i < data.assets.length; i++) {
+                var a = data.assets[i];
+                if (a && typeof a.name === 'string' && /\.zip$/i.test(a.name) && a.browser_download_url) {
+                  zipUrl = a.browser_download_url;
+                  break;
+                }
+              }
+            }
+            if (zipUrl && /^https:\/\/(api\.)?github\.com\//.test(zipUrl)) {
+              btn.href = zipUrl;
+              btn.removeAttribute('target');
+            }
+            if (tag) {
+              label.textContent = 'Baixar ZIP (' + tag + ')';
+            }
+          })
+          .catch(function () {});
+      })();
+    </script>
+  </body>
+</html>

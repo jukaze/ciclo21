@@ -1,0 +1,120 @@
+name: Build, Release APK and Deploy Pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex: v1.1.0)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  build-release:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install base dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip zip tar ca-certificates
+
+      - name: Locate Makefile directory
+        id: locate
+        run: |
+          if [ -f Makefile ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f android/Makefile ]; then
+            echo "dir=android" >> "$GITHUB_OUTPUT"
+          else
+            echo "Makefile não encontrado na raiz nem em android/"
+            exit 1
+          fi
+
+      - name: Cache Android SDK and JDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.locate.outputs.dir }}/.build/jdk17
+            ${{ steps.locate.outputs.dir }}/.build/android-sdk
+          key: ${{ runner.os }}-ciclo21-sdk35-${{ hashFiles('Makefile', 'android/Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-ciclo21-sdk35-
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v1.1.0-${GITHUB_RUN_NUMBER}"
+          fi
+          VERSION_NAME="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APK
+        env:
+          APP_DIR: ${{ steps.locate.outputs.dir }}
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          make -C "$APP_DIR" release VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE"
+          cp "$APP_DIR/.build/out/app-release.apk" "Ciclo21-${VERSION_NAME}.apk"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Ciclo21 ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: Ciclo21-*.apk
+
+  deploy-pages:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Pages artifact
+        run: |
+          mkdir -p _site
+          cp index.html _site/index.html
+          touch _site/.nojekyll
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

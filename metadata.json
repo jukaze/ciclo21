@@ -1,0 +1,6 @@
+{
+  "name": "Ciclo21",
+  "description": "App de acompanhamento de uso do Ciclo 21",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
