@@ -115,27 +115,50 @@
         color: var(--muted);
       }
 
-      .btn-primary {
+      .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
         width: 100%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
         border-radius: 16px;
-        background-color: var(--green);
-        color: var(--bg);
         font-size: 14px;
         font-weight: 700;
         text-decoration: none;
         padding: 14px 20px;
-        transition: transform 0.12s ease, filter 0.12s ease;
+        transition: transform 0.12s ease, filter 0.12s ease, border-color 0.15s ease;
+      }
+
+      .btn-primary {
+        background-color: var(--green);
+        color: var(--bg);
       }
 
       .btn-primary:hover {
         filter: brightness(1.06);
       }
 
-      .btn-primary:active {
+      .btn-secondary {
+        background-color: var(--elevated);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-weight: 600;
+        padding: 12px 20px;
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--border-hover);
+      }
+
+      .btn-primary:active,
+      .btn-secondary:active {
         transform: scale(0.97);
       }
 
@@ -244,20 +267,37 @@
               </div>
             </div>
 
-            <a
-              id="download-release"
-              href="https://github.com/jukaze/ciclo21/releases/latest"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-primary"
-            >
-              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span id="download-label">Baixar ZIP da última release</span>
-            </a>
+            <div class="actions">
+              <a
+                id="download-apk"
+                href="https://github.com/jukaze/ciclo21/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-primary"
+              >
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span id="download-apk-label">Baixar APK mais recente</span>
+              </a>
+
+              <a
+                id="download-release"
+                href="https://github.com/jukaze/ciclo21/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn-secondary"
+              >
+                <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#939293" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span id="download-label">Baixar ZIP do código-fonte</span>
+              </a>
+            </div>
 
             <div class="features">
               <div class="feature">
@@ -319,9 +359,13 @@
 
     <script>
       (function () {
-        var btn = document.getElementById('download-release');
-        var label = document.getElementById('download-label');
-        if (!btn || !label || !window.fetch) return;
+        var apkBtn = document.getElementById('download-apk');
+        var apkLabel = document.getElementById('download-apk-label');
+        var zipBtn = document.getElementById('download-release');
+        var zipLabel = document.getElementById('download-label');
+        if (!window.fetch) return;
+
+        var safeGithubUrl = /^https:\/\/(api\.)?github\.com\//;
 
         fetch('https://api.github.com/repos/jukaze/ciclo21/releases/latest', {
           headers: { Accept: 'application/vnd.github+json' }
@@ -333,22 +377,35 @@
           .then(function (data) {
             if (!data) return;
             var tag = typeof data.tag_name === 'string' ? data.tag_name.trim() : '';
+            var apkUrl = '';
             var zipUrl = typeof data.zipball_url === 'string' ? data.zipball_url.trim() : '';
+
             if (Array.isArray(data.assets)) {
               for (var i = 0; i < data.assets.length; i++) {
                 var a = data.assets[i];
-                if (a && typeof a.name === 'string' && /\.zip$/i.test(a.name) && a.browser_download_url) {
+                if (!a || typeof a.name !== 'string' || !a.browser_download_url) continue;
+                if (!apkUrl && /\.apk$/i.test(a.name)) {
+                  apkUrl = a.browser_download_url;
+                } else if (/\.zip$/i.test(a.name)) {
                   zipUrl = a.browser_download_url;
-                  break;
                 }
               }
             }
-            if (zipUrl && /^https:\/\/(api\.)?github\.com\//.test(zipUrl)) {
-              btn.href = zipUrl;
-              btn.removeAttribute('target');
+
+            if (apkBtn && apkUrl && safeGithubUrl.test(apkUrl)) {
+              apkBtn.href = apkUrl;
+              apkBtn.removeAttribute('target');
             }
-            if (tag) {
-              label.textContent = 'Baixar ZIP (' + tag + ')';
+            if (apkLabel && tag) {
+              apkLabel.textContent = 'Baixar APK (' + tag + ')';
+            }
+
+            if (zipBtn && zipUrl && safeGithubUrl.test(zipUrl)) {
+              zipBtn.href = zipUrl;
+              zipBtn.removeAttribute('target');
+            }
+            if (zipLabel && tag) {
+              zipLabel.textContent = 'Baixar ZIP (' + tag + ')';
             }
           })
           .catch(function () {});

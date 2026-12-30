@@ -2961,12 +2961,15 @@ public class Ciclo21 extends Application {
         private static final int STEP_TODAY_STATUS = 6;
         private static final int STEP_USUAL_TIME = 7;
         private static final int STEP_START_DATE_CONFIRM = 8;
+        private static final int STEP_RETURNING_USER = 9;
+        private static final int REQ_IMPORT_BACKUP = 3001;
 
         private MonokaiTheme theme;
         private CicloConfig cfg;
         private int currentStep = STEP_PERMISSIONS;
         private boolean midCycleMode = false;
         private boolean editedStartManually = false;
+        private String pendingImportJson = null;
 
         private LocalDate chosenStartDate = LocalDate.now();
         private LocalDate chosenPauseWeekStart = LocalDate.now().plusDays(21);
@@ -2994,6 +2997,12 @@ public class Ciclo21 extends Application {
         @Override
         protected void onResume() {
             super.onResume();
+            if (pendingImportJson != null) {
+                String raw = pendingImportJson;
+                pendingImportJson = null;
+                importBackupAndFinish(raw);
+                return;
+            }
             if (currentStep == STEP_PERMISSIONS) {
                 renderStep();
             }
@@ -3036,6 +3045,10 @@ public class Ciclo21 extends Application {
                 case STEP_PERMISSIONS:
                     stepBadge.setText("Permissões");
                     renderPermissionsStep();
+                    break;
+                case STEP_RETURNING_USER:
+                    stepBadge.setText("Boas-vindas");
+                    renderReturningUserStep();
                     break;
                 case STEP_MODE:
                     stepBadge.setText("Modo de uso");
@@ -3100,9 +3113,102 @@ public class Ciclo21 extends Application {
 
             contentContainer.addView(MonokaiWidgets.createButton(
                     this, "Continuar", theme.green, theme.textOnAccent, v -> {
-                        currentStep = STEP_MODE;
+                        currentStep = STEP_RETURNING_USER;
                         renderStep();
                     }));
+        }
+
+        private void renderReturningUserStep() {
+            LinearLayout card = MonokaiWidgets.createCard(this, theme);
+            card.addView(MonokaiWidgets.createText(this, "Você já utilizou o Ciclo 21 antes?", 17f, theme.textPrimary, true));
+            card.addView(MonokaiWidgets.createSpacer(this, 8f));
+            card.addView(MonokaiWidgets.createText(this,
+                    "Se for a sua primeira vez, continue a configuração inicial. Se já usou o app, importe um backup JSON para restaurar seus dados e pular o restante do setup.",
+                    13f, theme.textSecondary, false));
+            card.addView(MonokaiWidgets.createSpacer(this, 16f));
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = MonokaiTheme.dp(this, 12f);
+
+            TextView firstTimeBtn = MonokaiWidgets.createButton(
+                    this, "É minha primeira vez", theme.green, theme.textOnAccent, v -> {
+                        currentStep = STEP_MODE;
+                        renderStep();
+                    });
+            card.addView(firstTimeBtn, lp);
+
+            TextView importBtn = MonokaiWidgets.createOutlineButton(
+                    this, theme, "Importar backup JSON", theme.cyan, v -> startImportBackupJson());
+            card.addView(importBtn, lp);
+
+            contentContainer.addView(card);
+            addBackButton(STEP_PERMISSIONS);
+        }
+
+        private void startImportBackupJson() {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, REQ_IMPORT_BACKUP);
+        }
+
+        @Override
+        protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+            super.onActivityResult(requestCode, resultCode, data);
+            if (requestCode != REQ_IMPORT_BACKUP || resultCode != RESULT_OK || data == null || data.getData() == null) {
+                return;
+            }
+            Uri uri = data.getData();
+            try (InputStream is = getContentResolver().openInputStream(uri)) {
+                if (is == null) {
+                    MonokaiWidgets.showToast(this, theme, "Erro ao ler arquivo JSON", theme.pink);
+                    return;
+                }
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = is.read(buf)) != -1) {
+                    bos.write(buf, 0, n);
+                }
+                pendingImportJson = bos.toString(StandardCharsets.UTF_8.name());
+            } catch (Exception e) {
+                MonokaiWidgets.showToast(this, theme, "Erro ao ler arquivo JSON", theme.pink);
+            }
+        }
+
+        private void importBackupAndFinish(String raw) {
+            boolean looksValid = false;
+            try {
+                JSONObject obj = new JSONObject(raw);
+                looksValid = obj.has("config")
+                        || obj.has("history")
+                        || obj.has("startDate")
+                        || obj.has("usualTime")
+                        || obj.has("setupCompleted");
+            } catch (Exception ignored) {
+            }
+
+            CicloConfig imported = looksValid ? CicloStorage.fromJson(raw) : null;
+            if (imported == null) {
+                MonokaiWidgets.showToast(this, theme, "Arquivo JSON inválido", theme.pink);
+                return;
+            }
+
+            imported.setupCompleted = true;
+            if (imported.startDate == null || imported.startDate.isEmpty()) {
+                imported.startDate = LocalDate.now().format(CycleHelper.DATE_FMT);
+            }
+            CycleHelper.syncPauseDaysInHistory(imported);
+            CicloStorage.save(this, imported);
+            AlarmScheduler.scheduleNextAlarm(this);
+            MonokaiWidgets.showToast(this, theme, "Backup importado com sucesso!", theme.green);
+
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            MonokaiTheme.applyOpenTransition(this);
+            finish();
         }
 
         private void addPermRow(LinearLayout parent, String label, boolean granted, Runnable action) {
@@ -3155,7 +3261,7 @@ public class Ciclo21 extends Application {
             card.addView(contBtn, lp);
 
             contentContainer.addView(card);
-            addBackButton(STEP_PERMISSIONS);
+            addBackButton(STEP_RETURNING_USER);
         }
 
         private void renderPauseWeekStep() {
