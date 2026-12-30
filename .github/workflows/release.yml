@@ -255,9 +255,42 @@ jobs:
           APP_DIR: ${{ steps.locate.outputs.dir }}
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
           VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          make -C "$APP_DIR" release VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE"
+          SIGNING_ARGS=()
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "==> Keystore customizada detectada nos secrets do repositório."
+            mkdir -p "$APP_DIR/.build"
+            KEYSTORE_FILE="$(pwd)/$APP_DIR/.build/release.keystore"
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+            SIGNING_ARGS+=( "KEYSTORE=$KEYSTORE_FILE" )
+            if [ -n "$KEY_ALIAS" ]; then
+              SIGNING_ARGS+=( "KEY_ALIAS=$KEY_ALIAS" )
+            fi
+            if [ -n "$KEYSTORE_PASSWORD" ]; then
+              SIGNING_ARGS+=( "KEYSTORE_PASS=$KEYSTORE_PASSWORD" )
+            fi
+            KEY_PASS_VAL="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            if [ -n "$KEY_PASS_VAL" ]; then
+              SIGNING_ARGS+=( "KEY_PASS=$KEY_PASS_VAL" )
+            fi
+          else
+            echo "==> Nenhuma KEYSTORE_BASE64 configurada. Usando keystore padrão."
+          fi
+
+          make -C "$APP_DIR" release \
+            VERSION_NAME="$VERSION_NAME" \
+            VERSION_CODE="$VERSION_CODE" \
+            "${SIGNING_ARGS[@]}"
+
           cp "$APP_DIR/.build/out/app-release.apk" "Ciclo21-${VERSION_NAME}.apk"
+
+          if [ -f "$APP_DIR/.build/release.keystore" ]; then
+            rm -f "$APP_DIR/.build/release.keystore"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

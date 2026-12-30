@@ -42,6 +42,7 @@ MAX_HEAP          := 384m
 KEYSTORE          ?= $(BUILD_DIR)/debug.keystore
 KEY_ALIAS         ?= androiddebugkey
 KEY_PASS          ?= android
+KEYSTORE_PASS     ?= $(KEY_PASS)
 
 DEBUG_APK         := $(OUT_DIR)/app-debug.apk
 RELEASE_APK       := $(OUT_DIR)/app-release.apk
@@ -106,7 +107,7 @@ keystore: init-dirs install-jdk ## Gera .build/debug.keystore localmente
 		JAVA_HOME="$(JAVA_HOME_AUTO)"; \
 		HOME="$(FAKE_HOME)" TMPDIR="$(TMP_BASE)" "$$JAVA_HOME/bin/keytool" \
 			-J-Xmx$(MAX_HEAP) -J-Duser.home="$(FAKE_HOME)" \
-			-genkeypair -keystore "$(KEYSTORE)" -storepass "$(KEY_PASS)" -keypass "$(KEY_PASS)" \
+			-genkeypair -keystore "$(KEYSTORE)" -storepass "$(KEYSTORE_PASS)" -keypass "$(KEY_PASS)" \
 			-alias "$(KEY_ALIAS)" -keyalg RSA -keysize 2048 -validity 10000 \
 			-dname "CN=Ciclo21 Debug,O=Ciclo21,C=BR"; \
 	fi
@@ -210,7 +211,7 @@ define run_apk_pipeline
 	"$(ZIPALIGN)" -f -p 4 "$$WORK/unaligned.apk" "$$WORK/aligned.apk"; \
 	"$$JAVA_HOME/bin/java" -Xmx$(MAX_HEAP) -Djava.io.tmpdir="$(TMP_BASE)" -Duser.home="$(FAKE_HOME)" \
 		-jar "$(APKSIGNER_JAR)" sign --ks "$(KEYSTORE)" --ks-key-alias "$(KEY_ALIAS)" \
-		--ks-pass "pass:$(KEY_PASS)" --key-pass "pass:$(KEY_PASS)" --out "$(2)" "$$WORK/aligned.apk"; \
+		--ks-pass "pass:$(KEYSTORE_PASS)" --key-pass "pass:$(KEY_PASS)" --out "$(2)" "$$WORK/aligned.apk"; \
 	"$$JAVA_HOME/bin/java" -Xmx$(MAX_HEAP) -jar "$(APKSIGNER_JAR)" verify "$(2)"; \
 	echo "==> APK ($(1)) pronto em: $(2)"
 endef

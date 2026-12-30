@@ -37,3 +37,12 @@ O arquivo `.github/workflows/release.yml` executa três jobs:
 1. **`build-release`:** compila o APK de release, gera as notas estruturadas (com sublistas de mudanças e seção **Bugs corrigidos** a partir do `CHANGELOG.md` ou dos commits) e publica em [GitHub Releases](https://github.com/jukaze/ciclo21/releases/latest).
 2. **`deploy-pages`:** publica o arquivo único `index.html` no GitHub Pages.
 3. **`sync-wiki`:** sincroniza todos os arquivos `wiki/*.md` com a aba **Wiki** do repositório a cada push em `main` ou execução manual.
+
+### Assinatura com Keystore Personalizada (Secrets)
+
+Para assinar o APK de release com sua própria chave nos Actions (em vez da chave auto-gerada), configure os seguintes secrets em **Settings → Secrets and variables → Actions**:
+
+- **`KEYSTORE_BASE64`**: arquivo `.jks` ou `.keystore` codificado em base64 (`base64 -w 0 minhachave.keystore`).
+- **`KEYSTORE_PASSWORD`**: senha da keystore (`storepass`).
+- **`KEY_ALIAS`**: alias da chave dentro da keystore.
+- **`KEY_PASSWORD`**: senha da chave (`keypass`). Opcional caso seja idêntica a `KEYSTORE_PASSWORD`.

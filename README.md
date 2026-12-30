@@ -36,7 +36,7 @@ make distclean  # Remove toda a pasta .build/
 
 O workflow `.github/workflows/release.yml` automatiza:
 
-- Compilação do APK de release e publicação em [GitHub Releases](https://github.com/jukaze/ciclo21/releases/latest) a cada push em `main`/`master`, tag `v*` ou execução manual.
+- Compilação do APK de release e publicação em [GitHub Releases](https://github.com/jukaze/ciclo21/releases/latest) a cada push em `main`/`master`, tag `v*` ou execução manual (com suporte a assinatura customizada via secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` e `KEY_PASSWORD`).
 - Publicação da página `index.html` no GitHub Pages (na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**).
 - Sincronização dos arquivos `wiki/*.md` na aba **Wiki** via job `sync-wiki` a cada push em `main` ou execução manual (crie a primeira página da Wiki pelo GitHub uma única vez para inicializar o repositório `.wiki.git`).
 
