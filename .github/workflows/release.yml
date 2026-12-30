@@ -22,6 +22,8 @@ permissions:
 jobs:
   build-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -93,7 +95,12 @@ jobs:
           files: Ciclo21-*.apk
 
   deploy-pages:
+    if: github.ref_type == 'branch' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -107,9 +114,12 @@ jobs:
 
       - name: Prepare Pages artifact
         run: |
+          rm -rf _site
           mkdir -p _site
           cp index.html _site/index.html
           touch _site/.nojekyll
+          chmod 644 _site/index.html _site/.nojekyll
+          ls -la _site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
