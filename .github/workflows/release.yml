@@ -9,8 +9,18 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Tag da release (ex: v1.1.0)'
+      bump:
+        description: 'Tipo de incremento (major.regular.minor)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - major
+          - regular
+          - minor
+      version:
+        description: 'Versão manual opcional (ex: 1.2.0)'
         required: false
         type: string
 
@@ -28,6 +38,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install base dependencies
         run: |
@@ -60,26 +72,78 @@ jobs:
         id: meta
         env:
           APP_DIR: ${{ steps.locate.outputs.dir }}
-          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_BUMP: ${{ inputs.bump }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          BASE_VERSION="$(grep -E '^VERSION_NAME[[:space:]]*:?=' "$APP_DIR/Makefile" | head -n1 | sed -E 's/^[^=]+=[[:space:]]*//' | tr -d '\r')"
-          BASE_VERSION="${BASE_VERSION:-1.1.0}"
-          if [ -n "$INPUT_TAG" ]; then
-            TAG="$INPUT_TAG"
+          git fetch --tags --force || true
+          BASE_VERSION="$(grep -E '^VERSION_NAME[[:space:]]*:?=' "$APP_DIR/Makefile" | head -n1 | sed -E 's/^[^=]+=[[:space:]]*//' | tr -d '\r' | sed 's/^v//')"
+          BASE_VERSION="${BASE_VERSION:-2.0.0}"
+
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION_NAME="${INPUT_VERSION#v}"
+            if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Erro: versão inválida '$INPUT_VERSION'. Use o formato major.regular.minor (ex: 1.2.0)."
+              exit 1
+            fi
           elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            TAG="$GITHUB_REF_NAME"
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+            if ! [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Erro: tag inválida '$GITHUB_REF_NAME'. Use o formato v<major>.<regular>.<minor> (ex: v1.2.0)."
+              exit 1
+            fi
           else
-            TAG="v${BASE_VERSION}-${GITHUB_RUN_NUMBER}"
+            LATEST_TAG="$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n1 || true)"
+            if [ -z "$LATEST_TAG" ]; then
+              VERSION_NAME="$BASE_VERSION"
+            elif [ "$BASE_VERSION" != "$LATEST_TAG" ] && [ "$(printf '%s\n%s\n' "$LATEST_TAG" "$BASE_VERSION" | sort -V | tail -n1)" = "$BASE_VERSION" ]; then
+              VERSION_NAME="$BASE_VERSION"
+            else
+              IFS='.' read -r MAJOR REGULAR MINOR <<< "$LATEST_TAG"
+              BUMP="${INPUT_BUMP:-auto}"
+              if [ "$BUMP" = "auto" ]; then
+                COMMIT_MSG="$(git log -1 --pretty=%B || true)"
+                if echo "$COMMIT_MSG" | grep -Eqi '(^\[?major\]?:?|BREAKING CHANGE|^feat!:)'; then
+                  BUMP="major"
+                elif echo "$COMMIT_MSG" | grep -Eqi '(^\[?regular\]?:?|^feat(\([^)]*\))?:)'; then
+                  BUMP="regular"
+                else
+                  BUMP="minor"
+                fi
+              fi
+              case "$BUMP" in
+                major)
+                  MAJOR=$((MAJOR + 1))
+                  REGULAR=0
+                  MINOR=0
+                  ;;
+                regular)
+                  REGULAR=$((REGULAR + 1))
+                  MINOR=0
+                  ;;
+                minor|*)
+                  MINOR=$((MINOR + 1))
+                  ;;
+              esac
+              VERSION_NAME="${MAJOR}.${REGULAR}.${MINOR}"
+            fi
           fi
-          VERSION_NAME="${TAG#v}"
+
+          IFS='.' read -r MJ RG MN <<< "$VERSION_NAME"
+          VERSION_CODE=$(( MJ * 10000 + RG * 100 + MN ))
+          if [ "$VERSION_CODE" -lt 1 ]; then
+            VERSION_CODE=1
+          fi
+
+          TAG="v${VERSION_NAME}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Build release APK
         env:
           APP_DIR: ${{ steps.locate.outputs.dir }}
           VERSION_NAME: ${{ steps.meta.outputs.version_name }}
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: |
           make -C "$APP_DIR" release VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE"
           cp "$APP_DIR/.build/out/app-release.apk" "Ciclo21-${VERSION_NAME}.apk"

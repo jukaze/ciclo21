@@ -39,6 +39,16 @@ O workflow `.github/workflows/release.yml` automatiza:
 - Compilação do APK de release e publicação em [GitHub Releases](https://github.com/jukaze/ciclo21/releases/latest) a cada push em `main`/`master`, tag `v*` ou execução manual.
 - Publicação da página `index.html` no GitHub Pages (na primeira vez, ative em **Settings → Pages → Source: GitHub Actions**).
 
+## Versionamento
+
+O projeto segue o formato **`major.regular.minor`**:
+
+- **major:** alterações significativas, novas funções ou remoção de funções (`[major]` ou `feat!:`).
+- **regular:** alterações menos significativas (`[regular]` ou `feat:`).
+- **minor:** correções de bugs (padrão em pushes para `main`/`master`).
+
+Também é possível publicar uma versão específica criando uma tag `v<major>.<regular>.<minor>` ou informando `bump` / `version` manualmente no GitHub Actions.
+
 ## Estrutura
 
 ```text

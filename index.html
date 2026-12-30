@@ -100,6 +100,11 @@
         background-color: var(--green);
       }
 
+      .header-text {
+        min-width: 0;
+        flex: 1;
+      }
+
       .header-text h1 {
         margin: 0;
         font-size: 20px;
@@ -113,6 +118,18 @@
         font-size: 12px;
         line-height: 1.4;
         color: var(--muted);
+      }
+
+      .version-badge {
+        flex-shrink: 0;
+        border-radius: 10px;
+        background-color: var(--elevated);
+        border: 1px solid var(--border);
+        color: var(--pink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 4px 8px;
       }
 
       .actions {
@@ -265,6 +282,7 @@
                 <h1>Ciclo21</h1>
                 <p>App de acompanhamento de uso do Ciclo 21</p>
               </div>
+              <span id="version-badge" class="version-badge">v2.0.0</span>
             </div>
 
             <div class="actions">
@@ -280,7 +298,7 @@
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span id="download-apk-label">Baixar APK mais recente</span>
+                <span id="download-apk-label">Baixar APK (v2.0.0)</span>
               </a>
 
               <a
@@ -295,7 +313,7 @@
                   <polyline points="7 10 12 15 17 10" />
                   <line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                <span id="download-label">Baixar ZIP do código-fonte</span>
+                <span id="download-label">Baixar ZIP (v2.0.0)</span>
               </a>
             </div>
 
@@ -359,6 +377,7 @@
 
     <script>
       (function () {
+        var versionBadge = document.getElementById('version-badge');
         var apkBtn = document.getElementById('download-apk');
         var apkLabel = document.getElementById('download-apk-label');
         var zipBtn = document.getElementById('download-release');
@@ -390,6 +409,10 @@
                   zipUrl = a.browser_download_url;
                 }
               }
+            }
+
+            if (versionBadge && tag) {
+              versionBadge.textContent = tag;
             }
 
             if (apkBtn && apkUrl && safeGithubUrl.test(apkUrl)) {

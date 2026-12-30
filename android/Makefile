@@ -25,8 +25,9 @@ ADB               := $(ANDROID_HOME)/platform-tools/adb
 COMPILE_SDK       := 35
 MIN_SDK           := 35
 TARGET_SDK        := 35
-VERSION_CODE      := 2
-VERSION_NAME      := 1.1.0
+# Formato de versão: major.regular.minor (major=funções/mudanças grandes, regular=mudanças menores, minor=correções)
+VERSION_CODE      := 20000
+VERSION_NAME      := 2.0.0
 BUILD_TOOLS       := 35.0.0
 
 BUILD_TOOLS_DIR   := $(ANDROID_HOME)/build-tools/$(BUILD_TOOLS)
